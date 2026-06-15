@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FinFlow — Colourful Prototype</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a28;
+    --text: #ffffff;
+    --muted: #9999bb;
+    --font: 'Inter', system-ui, sans-serif;
+
+    --pink:   #ff3cac;
+    --purple: #784ba0;
+    --blue:   #2b86c5;
+    --cyan:   #00d4ff;
+    --green:  #00f5a0;
+    --orange: #ff6b35;
+    --yellow: #ffd700;
+    --red:    #ff4757;
+
+    --g1: linear-gradient(135deg, #ff3cac 0%, #784ba0 50%, #2b86c5 100%);
+    --g2: linear-gradient(135deg, #00f5a0 0%, #00d4ff 100%);
+    --g3: linear-gradient(135deg, #ff6b35 0%, #ffd700 100%);
+    --g4: linear-gradient(135deg, #ff4757 0%, #ff3cac 100%);
+    --g5: linear-gradient(135deg, #784ba0 0%, #2b86c5 100%);
+  }
+
+  body {
+    background: radial-gradient(ellipse at top left, #1a0a2e 0%, #0a0a0f 50%, #0a1a2e 100%);
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-family: var(--font);
+    padding: 40px 20px;
+  }
+
+  .screen-label {
+    font-size: 12px; color: #9999bb;
+    margin-bottom: 14px; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+
+  /* ── PHONE ── */
+  .phone {
+    width: 340px; height: 640px;
+    background: var(--bg); border-radius: 40px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    overflow: hidden; position: relative;
+    box-shadow:
+      0 0 0 2px #ff3cac,
+      0 0 0 4px #784ba0,
+      0 0 0 6px #2b86c5,
+      0 0 60px rgba(255,60,172,0.3),
+      0 32px 80px rgba(0,0,0,0.8);
+  }
+
+  .notch {
+    position: absolute; top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 110px; height: 28px;
+    background: #000; border-radius: 0 0 18px 18px; z-index: 100;
+  }
+
+  /* ── SCREENS ── */
+  .screen {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    transition: transform 0.48s cubic-bezier(0.32,0.72,0,1), opacity 0.48s ease;
+    will-change: transform, opacity; overflow: hidden;
+  }
+  .screen.hidden-left  { transform: translateX(-100%); opacity: 0; pointer-events: none; }
+  .screen.hidden-right { transform: translateX(100%);  opacity: 0; pointer-events: none; }
+  .screen.visible      { transform: translateX(0);     opacity: 1; pointer-events: all; }
+
+  /* ── LOADING ── */
+  .loading-overlay {
+    position: absolute; inset: 0;
+    background: var(--bg);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 18px;
+    z-index: 200; transition: opacity 0.4s ease;
+  }
+  .loading-overlay.done { opacity: 0; pointer-events: none; }
+  .rainbow-spinner {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 3px solid transparent;
+    border-top-color: #ff3cac;
+    border-right-color: #00d4ff;
+    border-bottom-color: #00f5a0;
+    border-left-color: #ffd700;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .shimmer-wrap { width: 220px; display: flex; flex-direction: column; gap: 10px; }
+  .shimmer-line {
+    height: 13px; border-radius: 7px;
+    background: linear-gradient(90deg, #12121a 25%, #1e1e30 50%, #12121a 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s infinite;
+  }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  .loading-text { font-size: 13px; color: var(--muted); }
+
+  /* ── RIPPLE ── */
+  .ripple {
+    position: absolute; border-radius: 50%;
+    background: rgba(255,255,255,0.4);
+    transform: scale(0);
+    animation: ripple-out 0.55s linear forwards;
+    pointer-events: none;
+  }
+  @keyframes ripple-out { to { transform: scale(4); opacity: 0; } }
+
+  /* ════════════ SCREEN 1: SPLASH ════════════ */
+  #splash {
+    background: var(--bg);
+    align-items: center; justify-content: center; gap: 18px;
+    position: relative; overflow: hidden;
+  }
+  #splash::before {
+    content: '';
+    position: absolute; top: -80px; left: -80px;
+    width: 260px; height: 260px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,60,172,0.18) 0%, transparent 70%);
+    animation: float1 4s ease-in-out infinite;
+  }
+  #splash::after {
+    content: '';
+    position: absolute; bottom: -60px; right: -60px;
+    width: 220px; height: 220px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,212,255,0.15) 0%, transparent 70%);
+    animation: float2 5s ease-in-out infinite;
+  }
+  @keyframes float1 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(20px,20px)} }
+  @keyframes float2 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-15px,-15px)} }
+
+  .logo-ring {
+    width: 90px; height: 90px; border-radius: 50%;
+    background: var(--g1);
+    display: flex; align-items: center; justify-content: center;
+    animation: pulse-rainbow 2.5s ease-in-out infinite;
+    position: relative; z-index: 1;
+  }
+  @keyframes pulse-rainbow {
+    0%,100% { box-shadow: 0 0 0 0 rgba(255,60,172,0.6), 0 0 0 0 rgba(43,134,197,0.4); }
+    50%      { box-shadow: 0 0 0 16px rgba(255,60,172,0), 0 0 0 28px rgba(43,134,197,0); }
+  }
+  .logo-ring i { font-size: 40px; color: white; }
+
+  .splash-title {
+    font-size: 32px; font-weight: 800; letter-spacing: -0.03em;
+    background: var(--g1); -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent; background-clip: text;
+    position: relative; z-index: 1;
+  }
+  .splash-sub { font-size: 14px; color: var(--muted); position: relative; z-index: 1; }
+
+  .btn-primary {
+    margin-top: 10px; padding: 15px 44px;
+    background: var(--g1); color: white;
+    font-size: 15px; font-weight: 700;
+    border: none; border-radius: 50px; cursor: pointer;
+    transition: transform 0.14s cubic-bezier(0.34,1.56,0.64,1), opacity 0.15s;
+    position: relative; overflow: hidden; z-index: 1;
+    box-shadow: 0 8px 24px rgba(255,60,172,0.35);
+  }
+  .btn-primary:hover  { transform: scale(1.06); opacity: 0.9; }
+  .btn-primary:active { transform: scale(0.93); }
+  .splash-signin { font-size: 13px; color: var(--muted); cursor: pointer; position: relative; z-index: 1; }
+  .splash-signin span { color: #ff3cac; }
+
+  /* ════════════ SCREEN 2: HOME ════════════ */
+  #home { background: var(--bg); }
+
+  .status-bar {
+    padding: 36px 22px 8px;
+    display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;
+  }
+  .status-time { font-size: 14px; font-weight: 700; color: var(--text); }
+  .status-icons { display: flex; gap: 6px; color: var(--text); font-size: 17px; }
+
+  .home-header { padding: 4px 22px 14px; flex-shrink: 0; }
+  .greeting { font-size: 13px; color: var(--muted); }
+  .greeting-name {
+    font-size: 24px; font-weight: 800; letter-spacing: -0.01em;
+    background: var(--g1); -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent; background-clip: text;
+  }
+
+  .search-bar {
+    margin: 0 16px 16px;
+    background: var(--surface); border: 1px solid rgba(255,60,172,0.25);
+    border-radius: 14px; padding: 11px 14px;
+    display: flex; align-items: center; gap: 8px; cursor: pointer; flex-shrink: 0;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .search-bar:hover { border-color: rgba(255,60,172,0.55); background: var(--surface2); }
+  .search-bar i { color: #ff3cac; font-size: 18px; }
+  .search-bar span { color: var(--muted); font-size: 14px; }
+
+  .section-label {
+    padding: 0 22px 10px; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.1em; flex-shrink: 0;
+    background: var(--g1); -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent; background-clip: text;
+  }
+
+  .cards-row {
+    display: flex; gap: 10px; padding: 0 16px 16px;
+    overflow-x: auto; scrollbar-width: none; flex-shrink: 0;
+  }
+  .cards-row::-webkit-scrollbar { display: none; }
+
+  .stat-card {
+    min-width: 120px; flex-shrink: 0;
+    border-radius: 18px; padding: 14px 12px; cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .stat-card::before {
+    content: ''; position: absolute; inset: 0;
+    border-radius: inherit; opacity: 0.12;
+  }
+  .stat-card:hover  { transform: translateY(-6px) scale(1.04); }
+  .stat-card:active { transform: scale(0.94); }
+  .stat-card-1 { background: linear-gradient(135deg, #1a0a2e, #2a0a3e); border: 1px solid rgba(255,60,172,0.4); box-shadow: 0 4px 20px rgba(255,60,172,0.15); }
+  .stat-card-2 { background: linear-gradient(135deg, #0a1a0a, #0a2e1a); border: 1px solid rgba(0,245,160,0.35); box-shadow: 0 4px 20px rgba(0,245,160,0.12); }
+  .stat-card-3 { background: linear-gradient(135deg, #1a0a00, #2e1a00); border: 1px solid rgba(255,107,53,0.35); box-shadow: 0 4px 20px rgba(255,107,53,0.12); }
+  .stat-card:hover.stat-card-1 { box-shadow: 0 12px 32px rgba(255,60,172,0.3); }
+  .stat-card:hover.stat-card-2 { box-shadow: 0 12px 32px rgba(0,245,160,0.25); }
+  .stat-card:hover.stat-card-3 { box-shadow: 0 12px 32px rgba(255,107,53,0.25); }
+
+  .card-icon  { font-size: 24px; margin-bottom: 10px; }
+  .card-value { font-size: 19px; font-weight: 800; color: var(--text); }
+  .card-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .list-items { padding: 0 16px; flex: 1; overflow-y: auto; scrollbar-width: none; }
+  .list-items::-webkit-scrollbar { display: none; }
+
+  .list-item {
+    border-radius: 14px; padding: 12px 14px; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 12px; cursor: pointer;
+    transition: transform 0.18s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.2s;
+    border: 1px solid transparent;
+  }
+  .list-item-1 { background: linear-gradient(135deg, #12121a, #1a0e2a); border-color: rgba(120,75,160,0.3); }
+  .list-item-2 { background: linear-gradient(135deg, #0a1a12, #0a2418); border-color: rgba(0,245,160,0.2); }
+  .list-item-3 { background: linear-gradient(135deg, #1a1200, #241800); border-color: rgba(255,215,0,0.2); }
+  .list-item-4 { background: linear-gradient(135deg, #0a0a1a, #0a122a); border-color: rgba(43,134,197,0.25); }
+  .list-item:hover  { transform: translateX(6px); box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
+  .list-item:active { transform: scale(0.97); }
+
+  .item-avatar {
+    width: 40px; height: 40px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .item-text { flex: 1; }
+  .item-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .item-sub  { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .item-badge { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
+  .badge-green  { background: rgba(0,245,160,0.15);  color: #00f5a0; }
+  .badge-yellow { background: rgba(255,215,0,0.15);  color: #ffd700; }
+  .badge-pink   { background: rgba(255,60,172,0.15); color: #ff3cac; }
+  .badge-blue   { background: rgba(0,212,255,0.15);  color: #00d4ff; }
+
+  .bottom-nav {
+    display: flex; border-top: 1px solid rgba(255,255,255,0.06);
+    background: var(--bg); padding: 10px 0 20px; flex-shrink: 0;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; gap: 3px; cursor: pointer; padding: 4px;
+  }
+  .nav-item i    { font-size: 23px; color: #555577; transition: color 0.15s, transform 0.2s; }
+  .nav-item span { font-size: 10px; color: #555577; transition: color 0.15s; }
+  .nav-dot { width: 4px; height: 4px; border-radius: 50%; opacity: 0; transition: opacity 0.2s; }
+  .nav-item.active i    { color: #ff3cac; }
+  .nav-item.active span { color: #ff3cac; }
+  .nav-item.active .nav-dot { opacity: 1; background: #ff3cac; }
+  .nav-item:nth-child(2).active i { color: #00d4ff; }
+  .nav-item:nth-child(2).active span { color: #00d4ff; }
+  .nav-item:nth-child(2).active .nav-dot { background: #00d4ff; }
+  .nav-item:hover i { transform: translateY(-3px); }
+
+  /* ════════════ SCREEN 3: DETAIL ════════════ */
+  #detail { background: var(--bg); }
+
+  .detail-header {
+    padding: 36px 20px 12px;
+    display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+  }
+  .back-btn {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: var(--surface); border: 1px solid rgba(255,60,172,0.3);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: transform 0.18s cubic-bezier(0.34,1.56,0.64,1), background 0.15s;
+    box-shadow: 0 2px 10px rgba(255,60,172,0.15);
+  }
+  .back-btn:hover  { background: rgba(255,60,172,0.1); transform: scale(1.1); }
+  .back-btn:active { transform: scale(0.88); }
+  .back-btn i { font-size: 20px; color: #ff3cac; }
+
+  .detail-title {
+    font-size: 20px; font-weight: 800;
+    background: var(--g1); -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent; background-clip: text;
+  }
+
+  .hero-card {
+    margin: 0 16px 14px;
+    background: linear-gradient(135deg, #1a0528 0%, #0a1030 50%, #001a20 100%);
+    border: 1px solid rgba(255,60,172,0.25);
+    border-radius: 22px; padding: 22px;
+    position: relative; overflow: hidden; flex-shrink: 0;
+    box-shadow: 0 8px 32px rgba(255,60,172,0.1), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  .hero-card::before {
+    content: ''; position: absolute; top: -50px; right: -50px;
+    width: 150px; height: 150px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,60,172,0.2) 0%, transparent 70%);
+  }
+  .hero-card::after {
+    content: ''; position: absolute; bottom: -30px; left: 30px;
+    width: 100px; height: 100px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,212,255,0.15) 0%, transparent 70%);
+  }
+  .hero-label  { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .hero-amount {
+    font-size: 38px; font-weight: 800; letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #fff 0%, #ff3cac 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .hero-change { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  .change-pill  { background: rgba(0,245,160,0.2); color: #00f5a0; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
+  .change-label { font-size: 12px; color: var(--muted); }
+
+  .chart-area  { margin: 0 16px 12px; flex-shrink: 0; }
+  .chart-label { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 5px; height: 76px; }
+  .bar {
+    flex: 1; border-radius: 5px 5px 0 0; cursor: pointer;
+    transition: opacity 0.2s, transform 0.2s;
+    position: relative;
+  }
+  .bar:hover     { opacity: 0.85; transform: scaleY(1.06); transform-origin: bottom; }
+  .bar:active    { transform: scaleY(0.95); transform-origin: bottom; }
+  .chart-days { display: flex; justify-content: space-between; margin-top: 5px; }
+  .chart-days span { font-size: 9px; color: var(--muted); flex: 1; text-align: center; }
+
+  .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px 16px; }
+  .action-btn {
+    border-radius: 16px; padding: 16px;
+    display: flex; flex-direction: column; align-items: center; gap: 7px; cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.2s;
+    border: 1px solid transparent;
+  }
+  .action-btn-1 { background: linear-gradient(135deg, #1a0a2e, #0a0a1a); border-color: rgba(255,60,172,0.3); }
+  .action-btn-2 { background: linear-gradient(135deg, #001820, #0a0a1a); border-color: rgba(0,212,255,0.3); }
+  .action-btn-3 { background: linear-gradient(135deg, #0a1a00, #0a0a1a); border-color: rgba(0,245,160,0.3); }
+  .action-btn-4 { background: linear-gradient(135deg, #1a0a00, #0a0a1a); border-color: rgba(255,107,53,0.3); }
+  .action-btn:hover  { transform: translateY(-4px) scale(1.03); }
+  .action-btn:active { transform: scale(0.91); }
+  .action-btn:hover.action-btn-1 { box-shadow: 0 8px 24px rgba(255,60,172,0.2); }
+  .action-btn:hover.action-btn-2 { box-shadow: 0 8px 24px rgba(0,212,255,0.2); }
+  .action-btn:hover.action-btn-3 { box-shadow: 0 8px 24px rgba(0,245,160,0.2); }
+  .action-btn:hover.action-btn-4 { box-shadow: 0 8px 24px rgba(255,107,53,0.2); }
+  .action-btn i    { font-size: 24px; }
+  .action-btn span { font-size: 12px; color: var(--muted); }
+
+  /* ── DOTS ── */
+  .screen-dots { display: flex; gap: 7px; justify-content: center; margin-top: 18px; }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: rgba(255,255,255,0.15); cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+  }
+  .dot.active { transform: scale(1.4); }
+  .dot-0.active { background: #ff3cac; }
+  .dot-1.active { background: #00d4ff; }
+  .dot-2.active { background: #00f5a0; }
+
+  .proto-footer {
+    margin-top: 20px; font-size: 12px;
+    background: var(--g1); -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent; background-clip: text;
+    letter-spacing: 0.04em;
+  }
+</style>
+</head>
+<body>
+
+<div class="screen-label" id="screenLabel">Screen 1 of 3 — Splash</div>
+
+<div class="phone">
+  <div class="notch"></div>
+
+  <!-- LOADING -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="rainbow-spinner"></div>
+    <div class="shimmer-wrap">
+      <div class="shimmer-line" style="width:55%"></div>
+      <div class="shimmer-line" style="width:80%"></div>
+      <div class="shimmer-line" style="width:42%"></div>
+    </div>
+    <div class="loading-text">Loading FinFlow...</div>
+  </div>
+
+  <!-- ── SCREEN 1: SPLASH ── -->
+  <div class="screen hidden-right" id="splash">
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:40px 28px;">
+      <div class="logo-ring"><i class="ti ti-chart-line"></i></div>
+      <div class="splash-title">FinFlow</div>
+      <div class="splash-sub">Your smart money dashboard</div>
+      <button class="btn-primary" id="getStartedBtn">Get started</button>
+      <div class="splash-signin">Already have an account? <span>Sign in</span></div>
+    </div>
+  </div>
+
+  <!-- ── SCREEN 2: HOME ── -->
+  <div class="screen hidden-right" id="home">
+    <div class="status-bar">
+      <span class="status-time" id="clockTime">9:41</span>
+      <div class="status-icons">
+        <i class="ti ti-wifi" style="color:#00d4ff"></i>
+        <i class="ti ti-battery-2" style="color:#00f5a0"></i>
+      </div>
+    </div>
+    <div class="home-header">
+      <div class="greeting">Good morning,</div>
+      <div class="greeting-name">Pattuh 👋</div>
+    </div>
+    <div class="search-bar">
+      <i class="ti ti-search"></i>
+      <span>Search transactions...</span>
+    </div>
+    <div class="section-label">Overview</div>
+    <div class="cards-row">
+      <div class="stat-card stat-card-1" onclick="goToDetail()">
+        <div class="card-icon"><i class="ti ti-wallet" style="color:#ff3cac"></i></div>
+        <div class="card-value" style="background:linear-gradient(135deg,#fff,#ff3cac);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">₹48,200</div>
+        <div class="card-label">Balance</div>
+      </div>
+      <div class="stat-card stat-card-2">
+        <div class="card-icon"><i class="ti ti-trending-up" style="color:#00f5a0"></i></div>
+        <div class="card-value" style="background:linear-gradient(135deg,#fff,#00f5a0);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">₹12,400</div>
+        <div class="card-label">Income</div>
+      </div>
+      <div class="stat-card stat-card-3">
+        <div class="card-icon"><i class="ti ti-trending-down" style="color:#ff6b35"></i></div>
+        <div class="card-value" style="background:linear-gradient(135deg,#fff,#ff6b35);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">₹6,800</div>
+        <div class="card-label">Expenses</div>
+      </div>
+    </div>
+    <div class="section-label">Recent</div>
+    <div class="list-items">
+      <div class="list-item list-item-1" onclick="goToDetail()">
+        <div class="item-avatar" style="background:rgba(120,75,160,0.2)"><i class="ti ti-shopping-cart" style="color:#a855f7"></i></div>
+        <div class="item-text">
+          <div class="item-name">Swiggy Order</div>
+          <div class="item-sub">Today, 1:22 PM</div>
+        </div>
+        <span class="item-badge badge-pink">-₹420</span>
+      </div>
+      <div class="list-item list-item-2" onclick="goToDetail()">
+        <div class="item-avatar" style="background:rgba(0,245,160,0.12)"><i class="ti ti-arrow-down" style="color:#00f5a0"></i></div>
+        <div class="item-text">
+          <div class="item-name">Salary Credit</div>
+          <div class="item-sub">Jun 1</div>
+        </div>
+        <span class="item-badge badge-green">+₹85,000</span>
+      </div>
+      <div class="list-item list-item-3" onclick="goToDetail()">
+        <div class="item-avatar" style="background:rgba(255,215,0,0.1)"><i class="ti ti-device-mobile" style="color:#ffd700"></i></div>
+        <div class="item-text">
+          <div class="item-name">Jio Recharge</div>
+          <div class="item-sub">May 30</div>
+        </div>
+        <span class="item-badge badge-yellow">-₹299</span>
+      </div>
+      <div class="list-item list-item-4">
+        <div class="item-avatar" style="background:rgba(0,212,255,0.1)"><i class="ti ti-building-bank" style="color:#00d4ff"></i></div>
+        <div class="item-text">
+          <div class="item-name">Netflix</div>
+          <div class="item-sub">May 28</div>
+        </div>
+        <span class="item-badge badge-blue">-₹649</span>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item active" id="navHome">
+        <i class="ti ti-home"></i>
+        <div class="nav-dot"></div>
+        <span>Home</span>
+      </div>
+      <div class="nav-item" onclick="goToDetail()">
+        <i class="ti ti-chart-bar"></i>
+        <div class="nav-dot"></div>
+        <span>Analytics</span>
+      </div>
+      <div class="nav-item">
+        <i class="ti ti-credit-card"></i>
+        <div class="nav-dot"></div>
+        <span>Cards</span>
+      </div>
+      <div class="nav-item">
+        <i class="ti ti-user"></i>
+        <div class="nav-dot"></div>
+        <span>Profile</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SCREEN 3: DETAIL ── -->
+  <div class="screen hidden-right" id="detail">
+    <div class="detail-header">
+      <button class="back-btn" onclick="goBack()" aria-label="Back">
+        <i class="ti ti-arrow-left"></i>
+      </button>
+      <div class="detail-title">Analytics</div>
+    </div>
+    <div class="hero-card">
+      <div class="hero-label">Total Balance</div>
+      <div class="hero-amount">₹48,200</div>
+      <div class="hero-change">
+        <span class="change-pill">↑ 12.4%</span>
+        <span class="change-label">vs last month</span>
+      </div>
+    </div>
+    <div class="chart-area">
+      <div class="chart-label">Spending — last 7 days</div>
+      <div class="bar-chart" id="barChart"></div>
+      <div class="chart-days">
+        <span>Mon</span><span>Tue</span><span>Wed</span>
+        <span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+      </div>
+    </div>
+    <div class="section-label" style="padding:4px 22px 10px">Quick actions</div>
+    <div class="actions-grid">
+      <div class="action-btn action-btn-1">
+        <i class="ti ti-send" style="color:#ff3cac"></i>
+        <span>Send money</span>
+      </div>
+      <div class="action-btn action-btn-2">
+        <i class="ti ti-qrcode" style="color:#00d4ff"></i>
+        <span>Scan &amp; pay</span>
+      </div>
+      <div class="action-btn action-btn-3">
+        <i class="ti ti-history" style="color:#00f5a0"></i>
+        <span>History</span>
+      </div>
+      <div class="action-btn action-btn-4">
+        <i class="ti ti-settings" style="color:#ff6b35"></i>
+        <span>Settings</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="screen-dots">
+  <div class="dot dot-0" onclick="navToScreen(0)" id="dot0"></div>
+  <div class="dot dot-1" onclick="navToScreen(1)" id="dot1"></div>
+  <div class="dot dot-2" onclick="navToScreen(2)" id="dot2"></div>
+</div>
+
+<div class="proto-footer">FinFlow · Colourful Prototype · 3 screens</div>
+
+<script>
+  const SCREENS = ['splash','home','detail'];
+  const LABELS  = ['Screen 1 of 3 — Splash','Screen 2 of 3 — Home','Screen 3 of 3 — Detail'];
+  let current = 0;
+
+  function showScreen(idx, dir) {
+    const prev = current; current = idx;
+    const get = i => document.getElementById(SCREENS[i]);
+    get(prev).className = 'screen ' + (dir==='forward'?'hidden-left':'hidden-right');
+    get(current).className = 'screen hidden-right';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ get(current).className='screen visible'; }));
+    document.getElementById('screenLabel').textContent = LABELS[current];
+    SCREENS.forEach((_,i)=>{
+      document.getElementById('dot'+i).className = 'dot dot-'+i+(i===current?' active':'');
+    });
+  }
+  function navToScreen(idx){ if(idx!==current) showScreen(idx,idx>current?'forward':'back'); }
+  function goToDetail(){ showScreen(2,'forward'); }
+  function goBack(){ showScreen(1,'back'); }
+
+  function addRipple(btn, e){
+    const r=btn.getBoundingClientRect(), el=document.createElement('span');
+    el.className='ripple';
+    const s=Math.max(r.width,r.height);
+    el.style.cssText=`width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;
+    btn.appendChild(el); setTimeout(()=>el.remove(),560);
+  }
+  document.getElementById('getStartedBtn').addEventListener('click',function(e){
+    addRipple(this,e); setTimeout(()=>showScreen(1,'forward'),130);
+  });
+
+  /* Colourful bar chart */
+  const barData   = [55,80,40,90,65,75,50];
+  const barColors = ['#ff3cac','#784ba0','#2b86c5','#00d4ff','#00f5a0','#ffd700','#ff6b35'];
+  const barChart  = document.getElementById('barChart');
+  barData.forEach((h,i)=>{
+    const b=document.createElement('div');
+    b.className='bar'+(i===3?' active':'');
+    b.style.height=h+'%';
+    b.style.background=barColors[i];
+    b.style.opacity = i===3?'1':'0.55';
+    b.addEventListener('click',()=>{
+      document.querySelectorAll('.bar').forEach((x,j)=>{x.classList.remove('active');x.style.opacity='0.55';});
+      b.classList.add('active'); b.style.opacity='1';
+    });
+    barChart.appendChild(b);
+  });
+
+  /* Clock */
+  function updateClock(){
+    const n=new Date();
+    document.getElementById('clockTime').textContent=
+      n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0');
+  }
+  updateClock(); setInterval(updateClock,1000);
+
+  /* Boot */
+  setTimeout(()=>{
+    document.getElementById('loadingOverlay').classList.add('done');
+    setTimeout(()=>{
+      document.getElementById(SCREENS[0]).className='screen visible';
+      document.getElementById('dot0').className='dot dot-0 active';
+    },100);
+  },1400);
+</script>
+</body>
+</html>
